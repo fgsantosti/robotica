@@ -1011,10 +1011,21 @@ from ssd1306 import SSD1306_I2C
 import time
 
 # Configuração do display
-i2c = I2C(1, scl=Pin(3), sda=Pin(2), freq=400000)
+# Esta placa usa GPIO14/15; o manual da BitDogLab V7 cita GPIO2/3.
+# O código testa os dois e usa o que encontrar o display.
+i2c = None
+for sda, scl in ((14, 15), (2, 3)):
+    teste = I2C(1, sda=Pin(sda), scl=Pin(scl), freq=400000)
+    if 0x3C in teste.scan():
+        i2c = teste
+        break
+
+if i2c is None:
+    raise SystemExit("Display OLED não encontrado")
+
 oled = SSD1306_I2C(128, 64, i2c)
 
-# Mensagens rotativas
+# Mensagens rotativas (até 16 caracteres por linha, sem acentos)
 mensagens = [
     "Bem-vindo!",
     "Aula de Robotica",
@@ -1025,9 +1036,11 @@ mensagens = [
 while True:
     for msg in mensagens:
         oled.fill(0)
-        oled.text(msg, 10, 25)
+        x = (128 - len(msg) * 8) // 2   # centraliza: cada letra tem 8 px
+        oled.text(msg, x, 28)
         oled.show()
         time.sleep(2)
+
 ```
 
 ### Exemplo 2: Relógio Simples
